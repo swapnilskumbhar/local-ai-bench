@@ -1,0 +1,46 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Test lander</title><style>body{margin:0;background:#101626;overflow:hidden}</style></head><body>
+<canvas id="c" width="1280" height="720"></canvas><script>
+// A tiny lander for testing the harness. It is never shown to the models.
+const cv = document.getElementById("c").getContext("2d"), keys = {}; let g, wave = 0;
+const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+addEventListener("keydown", e => { keys[e.code] = true; }); addEventListener("keyup", e => { keys[e.code] = false; });
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), deg = Math.PI / 180;
+function start(mission, seed) {
+  const r = rng(seed * 7919 + (mission === "sea" ? 13 : 0));
+  g = { mission, status: "flying", reason: "", t: 0, x: (r() - .5) * 200, y: 500, vx: (r() - .5) * 10, vy: -45, lean: 0, fuel: 1, wind: (r() - .5) * 3, phase: r() * 6, tx: 0 };
+}
+function step(dt) {
+  if (g.status !== "flying") return;
+  g.t += dt; g.tx = g.mission === "sea" ? 12 * Math.sin(g.t * .35 + g.phase) : 0;
+  const want = ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 18; g.lean += clamp(want - g.lean, -45 * dt, 45 * dt);
+  const a = keys.ArrowUp && g.fuel > 0 ? 20 : 0; if (a) g.fuel = Math.max(0, g.fuel - dt / 40);
+  g.vx += (Math.sin(g.lean * deg) * (a + 6) + g.wind) * dt; g.vy += (Math.cos(g.lean * deg) * a - 9.8) * dt;
+  g.x += g.vx * dt; g.y += g.vy * dt;
+  if (g.y <= 0) {
+    const off = Math.abs(g.x - g.tx);
+    g.reason = off > 14 ? "missed the pad" : g.vy < -7 ? "came down too fast" : Math.abs(g.vx) > 5 ? "sliding sideways" : Math.abs(g.lean) > 14 ? "tipped over" : "";
+    g.status = g.reason ? "crashed" : "landed";
+  }
+}
+const px = (x, y) => [640 + x * 3.2, 660 - y * 1.2];
+function autopilot() {
+  const h = g.y, dx = g.tx - g.x, out = [], wantV = -clamp(h * .16, 3.2, 45);
+  if (g.vy < wantV) out.push("ArrowUp");
+  const wantX = clamp(dx * .22, -14, 14), e = wantX - g.vx - g.wind * .4;
+  if (h > 4 && e > .7) out.push("ArrowRight"); else if (h > 4 && e < -.7) out.push("ArrowLeft");
+  return out;
+}
+function hud() { return { height: g.y.toFixed(0) + " m", falling: (-g.vy).toFixed(1) + " m/s", "pad is": Math.abs(g.tx - g.x).toFixed(0) + " m to the " + (g.tx > g.x ? "right" : "left"), "moving sideways": Math.abs(g.vx).toFixed(1) + " m/s to the " + (g.vx > 0 ? "right" : "left"), fuel: Math.round(g.fuel * 100) + "%", "safe landing": "under 7 m/s down, 5 m/s sideways" }; }
+function render() {
+  cv.fillStyle = "#101626"; cv.fillRect(0, 0, 1280, 720); cv.fillStyle = g.mission === "sea" ? "#1d4e7a" : "#3b4a36"; cv.fillRect(0, 660, 1280, 60);
+  let [a, b] = px(g.tx, 0); cv.fillStyle = "#e8b33a"; cv.fillRect(a - 45, b - 4, 90, 8);
+  [a, b] = px(g.x, g.y); cv.save(); cv.translate(a, b); cv.rotate(g.lean * deg); cv.fillStyle = "#dfe5ee"; cv.fillRect(-7, -56, 14, 56); if (keys.ArrowUp && g.fuel > 0) { cv.fillStyle = "#ff8a3c"; cv.fillRect(-5, 0, 10, 26); } cv.restore();
+  cv.fillStyle = "#fff"; cv.font = "18px system-ui"; Object.entries(hud()).forEach(([k, v], i) => cv.fillText(k + ": " + v, 24, 36 + i * 26));
+  if (g.status !== "flying") { cv.font = "40px system-ui"; cv.fillText(g.status + (g.reason ? ": " + g.reason : ""), 430, 330); }
+}
+start("pad", 1);
+window.game = { missions: ["pad", "sea"], manual: false, start, step, render, autopilot,
+  controls: () => [{ key: "ArrowUp", does: "fire the engine" }, { key: "ArrowLeft", does: "lean and drift left" }, { key: "ArrowRight", does: "lean and drift right" }],
+  state: () => ({ status: g.status, reason: g.reason, t: g.t, x: g.x, y: g.y, z: 0, vx: g.vx, vy: g.vy, vz: 0, tilt: Math.abs(g.lean), fuel: g.fuel, target: { x: g.tx, y: 0, z: 0, radius: 14 }, screen: { ship: px(g.x, g.y), target: px(g.tx, 0) }, hud: hud() }) };
+let last = performance.now(); (function loop(now) { const dt = Math.min(.05, Math.max(0, (now - last) / 1000)) || 0; last = now || last; if (!game.manual) { step(dt); render(); } requestAnimationFrame(loop); })(last);
+</script></body></html>

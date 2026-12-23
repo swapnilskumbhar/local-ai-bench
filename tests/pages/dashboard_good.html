@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8"><title>Sales</title>
+<style>body { margin: 20px; font: 18px system-ui } .bar { background: #357; color: #fff; margin: 4px 0; padding: 4px; white-space: nowrap }</style>
+<select id="region"><option>All<option>North<option>South<option>East<option>West</select>
+<p>Revenue <b id="revenue"></b> Orders <b id="orders"></b> Top <b id="top-product"></b></p>
+<div id="monthly"></div><hr><div id="products"></div>
+<script type="text/plain" id="csv">__CSV__</script>
+<script>
+const M = ["jan", "feb", "mar", "apr", "may", "jun"], el = i => document.getElementById(i), title = s => s.trim().toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+function month(s) {
+  s = s.trim(); if (/^\d{4}-/.test(s)) return s.slice(0, 7); if (s.includes("/")) return "2026-" + s.split("/")[1];
+  return "2026-0" + (M.indexOf(s.split(" ")[1].toLowerCase()) + 1);
+}
+const seen = new Set(), rows = [];
+for (const line of el("csv").textContent.trim().split("\n").slice(1)) {
+  const f = line.match(/("[^"]*"|[^,]*)(,|$)/g).map(v => v.replace(/,$/, "").replace(/"/g, ""));
+  if (seen.has(f[0])) continue; seen.add(f[0]);
+  const a = f[4].replace(/[^\d.]/g, ""); if (!a || f[5].trim().toLowerCase() === "refunded") continue;
+  rows.push({ m: month(f[1]), p: title(f[2]), g: title(f[3]), c: Math.round(Number(a) * 100) });
+}
+function bars(id, o) { el(id).replaceChildren(...Object.entries(o).sort().map(([k, v]) => { const d = document.createElement("div"); d.className = "bar"; d.style.width = 150 + v / 4000 + "px"; d.textContent = k + " " + (v / 100).toFixed(2); return d; })); }
+function draw() {
+  const g = el("region").value, r = rows.filter(x => g === "All" || x.g === g), by = k => r.reduce((o, x) => (o[x[k]] = (o[x[k]] || 0) + x.c, o), {});
+  const total = r.reduce((s, x) => s + x.c, 0) / 100, m = by("m"), p = by("p"), top = Object.keys(p).sort((a, b) => p[b] - p[a])[0];
+  el("revenue").textContent = "$" + total.toLocaleString("en-US", { minimumFractionDigits: 2 }); el("orders").textContent = r.length; el("top-product").textContent = top;
+  bars("monthly", m); bars("products", p);
+  window.dash = { revenue: total, orders: r.length, topProduct: top, monthly: Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v / 100])) };
+}
+el("region").onchange = draw; draw();
+</script>

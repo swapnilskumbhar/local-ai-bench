@@ -1,0 +1,36 @@
+# Settings for every run. Paths are relative to this folder.
+context = 65536          # tokens of context each model is loaded with
+trim_at = 0.67           # shorten old tool output once the prompt fills this share of the context
+keep_results = 8         # the latest tool results are never shortened
+reasoning = "high"       # used when a model offers it, otherwise the closest level it has
+repeats = 3              # runs of each task per model
+cooldown_seconds = 20    # pause between runs so heat from one does not slow the next
+max_model_share = 0.75   # skip models bigger than this share of the Mac's memory
+lms = "~/.lmstudio/bin/lms"
+
+[ports]
+lmstudio = 1235
+tts = 8812
+browser = 8813
+
+[tts]                    # Chatterbox lives in its own Python environment, it is large
+python = "speech/.venv/bin/python"
+model = "speech/chatterbox"
+
+# The sampling each maker recommends. A model that is not listed uses LM Studio's defaults for it.
+[sampling."qwen/qwen4-35b-a3b"]
+temperature = 1.0
+top_p = 0.95
+top_k = 20
+
+[sampling."meta/muse-glimmer-1.5"]
+temperature = 1.0
+top_p = 0.95
+top_k = 64
+
+[sampling."thinkingmachines/inkling-2-mini"]
+temperature = 1.0
+
+# What a model can take in is read from LM Studio. Its server refuses audio as of December 2026, so leave audio off for now. Correct it or add to it here, for example:
+# [abilities."maker/some-audio-model"]
+# audio = true

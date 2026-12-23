@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8"><title>Star Catcher</title><style>body { margin: 0; background: #123; overflow: hidden }</style>
+<canvas id="c" width="1280" height="720"></canvas>
+<script>
+const x = document.getElementById("c").getContext("2d"), keys = {};
+let g, wait = 0, last = performance.now();
+const reset = s => { g = { state: s, score: 0, lives: 3, basket: { x: 640, y: 670, width: 120 }, items: [] }; };
+reset("start");
+const canStart = () => g.state !== "playing";
+onkeydown = e => { keys[e.key] = 1; if (e.key === "Enter" && canStart()) reset("playing"); };
+onkeyup = e => { keys[e.key] = 0; };
+function frame(now) {
+  const d = Math.min(.05, (now - last) / 1000), b = g.basket, speed = 1 + g.score / 300; last = now;
+  if (g.state === "playing") {
+    b.x = Math.max(60, Math.min(1220, b.x + ((keys.ArrowRight || 0) - (keys.ArrowLeft || 0)) * 620 * d));
+    wait -= d;
+    if (wait < 0) { wait = .6 / speed; g.items.push({ type: Math.random() < .6 ? "star" : "rock", x: 60 + Math.random() * 1160, y: -20 }); }
+    for (const i of g.items) {
+      i.y += 260 * speed * d;
+      if (Math.abs(i.y - b.y) < 22 && Math.abs(i.x - b.x) < b.width / 2 + 12) {
+        i.hit = true;
+        if (i.type === "star") g.score += 10; else { g.lives -= 1; if (g.lives === 0) g.state = "over"; }
+      }
+    }
+    g.items = g.items.filter(i => !i.hit && i.y < 740);
+  }
+  x.fillStyle = "#123"; x.fillRect(0, 0, 1280, 720); x.font = "28px system-ui";
+  for (const i of g.items) { x.fillStyle = i.type === "star" ? "#fd4" : "#999"; x.beginPath(); x.arc(i.x, i.y, 16, 0, 7); x.fill(); }
+  x.fillStyle = "#6cf"; x.fillRect(b.x - 60, 660, 120, 24); x.fillStyle = "#fff"; x.fillText(`Score ${g.score}   Lives ${g.lives}`, 30, 45);
+  if (g.state === "start") x.fillText("Arrows move. Enter starts.", 480, 340);
+  if (g.state === "over") x.fillText(`Game over: ${g.score}. Enter restarts.`, 440, 340);
+  window.game = g; requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>

@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8"><title>Explainer</title>
+<style>body { margin: 0; background: #101830; color: #fff; font: 40px system-ui; overflow: hidden } #cap { position: absolute; left: 80px; top: 60px } #sub { position: absolute; left: 80px; top: 140px; font-size: 26px } #far { position: absolute; left: 80px; top: 640px; font-size: 24px; white-space: nowrap }</style>
+<div id="cap"></div><div id="sub"></div><div id="far">How a network learns</div>
+<svg width="1280" height="720"><circle id="a" r="40" cy="400" fill="#fc6"/><circle id="b" r="25" cy="520" fill="#6cf"/></svg>
+<script>
+window.duration = 39;
+const C = ["Layers of connected units", "Guess, then measure the error", "Adjust and repeat"];
+window.seek = t => {
+  const i = Math.min(2, Math.floor(t / 13));
+  document.getElementById("cap").textContent = C[i];
+  document.getElementById("sub").textContent = "Idea " + (i + 1) + " of three";
+  document.getElementById("a").setAttribute("cx", 640 + 400 * Math.sin(t));
+  document.getElementById("b").setAttribute("cx", 640 + 300 * Math.cos(t * 1.4));
+};
+seek(0);
+</script>

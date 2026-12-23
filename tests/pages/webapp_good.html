@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Pocket</title>
+<style>
+body { font: 16px system-ui; max-width: 640px; margin: 24px auto; padding: 0 16px }
+.item { display: flex; gap: 12px; padding: 8px 0 } .item span { flex: 1 }
+.bar { background: #357; color: #fff; margin: 4px 0; padding: 4px; white-space: nowrap }
+input, select, button { font: inherit; margin: 4px 0 } #error { color: #b00 }
+</style>
+<h1>Pocket <span id="total"></span></h1>
+<input id="desc" placeholder="Description"> <input id="amount" type="number" step="0.01">
+<select id="category"><option>Food<option>Travel<option>Home<option>Fun</select> <button id="add">Add</button>
+<div id="error" hidden></div><div id="chart"></div>
+<select id="filter"><option>All<option>Food<option>Travel<option>Home<option>Fun</select><div id="list"></div>
+<script>
+const el = i => document.getElementById(i);
+let data = JSON.parse(localStorage.getItem("d") || "[]");
+function save() { localStorage.setItem("d", JSON.stringify(data)); }
+function draw() {
+  save();
+  el("total").textContent = "$" + data.reduce((s, e) => s + e.a, 0).toFixed(2);
+  el("list").replaceChildren(...data.filter(e => ["All", e.c].includes(el("filter").value)).map(e => {
+    const row = document.createElement("div"), text = document.createElement("span"), b = document.createElement("button");
+    row.className = "item"; text.textContent = `${e.d} · ${e.c} · $${e.a.toFixed(2)}`;
+    b.className = "delete"; b.textContent = "Delete"; b.onclick = () => { data = data.filter(x => x !== e); draw(); };
+    row.append(text, b); return row;
+  }));
+  el("chart").replaceChildren(...["Food", "Travel", "Home", "Fun"].map(c => {
+    const v = data.filter(e => e.c === c).reduce((s, e) => s + e.a, 0), bar = document.createElement("div");
+    bar.className = "bar"; bar.style.width = Math.min(80, v) + "%"; bar.textContent = `${c} ${v.toFixed(2)}`; return bar;
+  }));
+}
+el("add").onclick = () => {
+  const d = el("desc").value.trim(), a = Number(el("amount").value);
+  const m = !d ? "Enter a description." : a <= 0 ? "Enter an amount above zero." : "";
+  el("error").textContent = m; el("error").hidden = !m; if (m) return;
+  data.unshift({ d, a, c: el("category").value }); draw();
+};
+el("filter").onchange = draw; draw();
+</script>
